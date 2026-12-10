@@ -1,0 +1,6 @@
+{
+  "name": "TicketWave",
+  "description": "Discover live concerts, festivals, and verified mobile QR tickets across India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

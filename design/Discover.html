@@ -1,0 +1,523 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discover — TicketWave</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="7c72dda3142901c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF4571',
+        'on-primary': '#280A0F',
+        'primary-soft': '#461921',
+        'on-primary-soft': '#FAF7F7',
+        'secondary': '#F27B00',
+        'on-secondary': '#1F0E00',
+        'tertiary': '#28D5D1',
+        'on-tertiary': '#042221',
+        'background': '#060606',
+        'on-background': '#FAF7F7',
+        'surface': '#1B1919',
+        'on-surface': '#FAF7F7',
+        'surface-2': '#232020',
+        'on-surface-2': '#FAF7F7',
+        'ink': '#FAF7F7',
+        'ink-2': '#B2ACAD',
+        'line': '#2D2929',
+        'inverse': '#41141D',
+        'on-inverse': '#FAF7F7',
+        'success': '#61DF84',
+        'on-success': '#072611',
+        'warning': '#FFC047',
+        'on-warning': '#261A00',
+        'danger': '#FF676F',
+        'on-danger': '#280608',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&amp;family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex bg-background text-ink">
+    <!-- Persistent Sidebar Nav -->
+    <aside class="w-60 shrink-0 min-h-screen bg-surface border-r border-line flex flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm">
+          <span class="material-symbols-outlined text-[24px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">confirmation_number</span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink tracking-tight">TicketWave</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="px-gutter-md font-label text-label-md text-ink-2 uppercase tracking-wider">Navigate</span>
+          <nav aria-label="Main menu">
+            <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="flex flex-col gap-gutter-xs">
+              <li>
+                <a href="../discover/Discover.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-primary-soft text-on-primary-soft">
+                  <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">explore</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Discover</span>
+                </a>
+              </li>
+              <li>
+                <a href="../schedule/Schedule.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-ink-2 hover:bg-surface-2 hover:text-ink transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Schedule</span>
+                </a>
+              </li>
+              <li>
+                <a href="../cart/Cart.html" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded text-ink-2 hover:bg-surface-2 hover:text-ink transition-colors duration-state-change ease-state-change">
+                  <span class="flex items-center gap-gutter-md">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg">Cart</span>
+                  </span>
+                  <span data-design-text-token="label-md" class="px-gutter-sm py-0.5 rounded-full bg-primary text-on-primary font-label text-label-md tabular-nums">2</span>
+                </a>
+              </li>
+              <li>
+                <a href="../profile/Profile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-ink-2 hover:bg-surface-2 hover:text-ink transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+
+      <div class="pt-gutter-md border-t border-line flex items-center gap-gutter-sm px-gutter-sm">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCPfLuX3ezDxVa-ZhWKkJBMH9e4-MhmwSkcpOI_z0sxBipR4ef5qLuDLYv4cx9TA_XuimIZeejYFddTFy3RJmZwSLxVf4yXisYwbBGAJz8aaoQU-R-htFXGa94-nZuLc5HIZHhUYRz1QYZHLRyialrZ9DTxeEv2B219cpVZe58HqVzsA58OgyJ6co825zOzglgdzRK8-25XvST0n82FYeCCdhymlynRzoRMwxLSfuYnncLIBQcF" alt="Jordan" class="w-9 h-9 rounded-full object-cover border border-line" data-stitch-original-src="28012763dfa6fdec===../../images/jordan_avatar.jpg">
+        <div class="flex flex-col">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Jordan</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Chicago, IL</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- App Bar -->
+      <header class="sticky top-0 z-20 bg-background/95 border-b border-line px-page-margin py-gutter-md flex items-center gap-gutter-md">
+        <label class="relative flex-1 flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-ink-2 absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search artists, venues, or events" aria-label="Search artists, venues, or events" class="w-full rounded bg-surface-2 border border-line pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+        </label>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-ink-2 border border-line transition-colors duration-state-change ease-state-change hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]">search</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-ink-2 border border-line transition-colors duration-state-change ease-state-change hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-page-margin max-w-6xl w-full mx-auto flex flex-col gap-gutter-xl">
+        <!-- 1. Banner (non-dismissible) -->
+        <section class="rounded-lg bg-inverse border border-line p-gutter-lg flex items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-10 h-10 rounded bg-primary-soft flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">shield</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-inverse">TicketWave Guarantee</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">100% verified tickets for all Chicago shows with mobile QR delivery.</p>
+            </div>
+          </div>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded bg-surface-2 text-ink border border-line font-label text-label-lg hover:bg-primary-soft hover:text-on-primary-soft transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Learn more</span>
+          </button>
+        </section>
+
+        <!-- 2. Status Card (Upcoming Ticket) -->
+        <section>
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden">
+            <div class="relative h-64 w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDG6lzDyhjltGm6TWPtEJvig9QbGOkJWbK3tuFtEZ0yPlyjgCWtZxFJ0gE-rl3BMZLbcFs4TBTFXKGFAXuBSxMm8E_jlNoq81q-zEh63vPIgNJFpl2EXq5s6etU4YbL1j87o_LfiIOKTXhrU8v9jYbu7plTXUGOD_rcLuy40swjrR3Sa4d7SphJrCOaR940yyatsYIZFX6kKY0bx3yJXRc8GD_f5-bcnL_v4xxVYICQmi9drvt5bIMplZYpOiE" alt="LCD Soundsystem live at Byline Bank Aragon Ballroom" class="w-full h-full object-cover" data-stitch-original-src="6d252d3a1d57c2f4===../../images/lcd_soundsystem_hero.jpg">
+              <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/30 to-transparent"></div>
+            </div>
+            <div class="p-gutter-lg flex items-end justify-between gap-gutter-lg">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-primary uppercase tracking-wider">Upcoming Ticket</span>
+                <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-ink text-balance">LCD Soundsystem</h1>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">Byline Bank Aragon Ballroom · Chicago, IL</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink tabular-nums">Fri, Dec 11 · 8:00 PM</p>
+              </div>
+              <a href="../event-details/EventDetails.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">View Ticket</span>
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <!-- 3. Carousel (Saved Artists) -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Saved Artists</h2>
+            <a href="../profile/Profile.html" data-design-text-token="label-lg" class="font-label text-label-lg text-primary hover:underline">View all 4</a>
+          </div>
+          <div class="grid grid-cols-12 gap-gutter-md">
+            <!-- Featured Slide 1 -->
+            <a href="../event-details/EventDetails.html" class="col-span-7 relative rounded-lg overflow-hidden border border-line bg-surface h-64 group">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1yPV6t-8oy3bJ4OTpkcZHJuXyeYGRsoQ9OyLXmXjebtqKDxIjRFps-MzGXdy93tNlaubFl1EtBiVY56PSi8j2h_hCyEZFS34uZQ_I-M5ME7OJ5j3KrA_oMEI-vgy0dPfEEo0kpV0JiWiRvh1sQ5WPX3kuE_3AWbtqzaKySX6QLDZazwFo-7-k8_Pa6BhgCivTaBIQRFLTf-q3j0oZHHmh9Ib_a8QhSSPbqGlTD_Vqo1I4uAYcs7H54F4" alt="Rufus Du Sol live concert" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter" data-stitch-original-src="e23a707cc7edcaeb===../../images/rufus_du_sol_live.jpg">
+              <div class="absolute inset-0 bg-gradient-to-t from-background/95 via-background/40 to-transparent"></div>
+              <div class="absolute bottom-0 left-0 right-0 p-gutter-lg flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="inline-flex w-fit px-gutter-sm py-0.5 rounded-full bg-primary text-on-primary font-label text-label-md">On Tour</span>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Rufus Du Sol</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">1.2M followers · On Tour</p>
+              </div>
+            </a>
+            <!-- Peeking Slide 2 -->
+            <a href="../event-details/EventDetails.html" class="col-span-3 relative rounded-lg overflow-hidden border border-line bg-surface h-64 group">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrADNw5KlJZj4ZrRYD7Kk2-on_w-fqXWS6ticaCNGKV_y183SKJ7c-ZZlnrwTnCCY2TK9geCin88vOL_OmpcJrsp8nQ_j-DW_jJs5KSt0twh5Z9U9IAHYlk-3e9NqTqWbEUQDogQC_j-McZxOnESME5LGSnRqZh92KixvLkJZe4W2G0z0c1GzimMMJiBcJtCnp277m67OUquGb0JISq4znPA5U7iGiBKE9jNfKSdJ6S3WxIpWX3c7RSuqFw" alt="Khruangbin live on stage" class="w-full h-full object-cover" data-stitch-original-src="cf7c43d223630855===../../images/khruangbin_stage.jpg">
+              <div class="absolute inset-0 bg-gradient-to-t from-background/95 via-background/45 to-transparent"></div>
+              <div class="absolute bottom-0 left-0 right-0 p-gutter-md flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="inline-flex w-fit px-gutter-sm py-0.5 rounded-full bg-surface-2 border border-line text-tertiary font-label text-label-md">New Album</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Khruangbin</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">850K followers</p>
+              </div>
+            </a>
+            <!-- Peeking Slide 3 -->
+            <a href="../event-details/EventDetails.html" class="col-span-2 relative rounded-lg overflow-hidden border border-line bg-surface h-64 group">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2Ya25MPUEIAoNRwr8txDsIXXnh8HUSCwqD9pYsiuYY_YPHbk7UnFvsLN4JIkl9gMeMVrGb3e53A1HdtYgSgcZuEps973AWq-ZUl_Zt0HXJQ-Owo1M9HzZgKUr83yap83bYLRwr5u1Ei5P0fs3jvTtOSDl7m_24Ertnb1hQgZFVAJWShfbQpGLTDpCXDsp9QXd5n-JpMj2Y-XvuZQ8ZwcmA-cP72buKRHk-K2kERf0hMkpfrQKZ4qkwUF1" alt="Leon Bridges live" class="w-full h-full object-cover" data-stitch-original-src="d5188576a23b6cfa===../../images/leon_bridges_live.jpg">
+              <div class="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-transparent"></div>
+              <div class="absolute bottom-0 left-0 right-0 p-gutter-md flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="inline-flex w-fit px-gutter-sm py-0.5 rounded-full bg-surface-2 border border-line text-secondary font-label text-label-md">Selling Fast</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Leon Bridges</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">920K followers</p>
+              </div>
+            </a>
+          </div>
+          <!-- Page Dots -->
+          <div class="flex items-center justify-center gap-gutter-sm pt-gutter-xs" aria-label="Carousel pagination">
+            <span class="w-6 h-1.5 rounded-full bg-primary"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          </div>
+        </section>
+
+        <!-- 4. Filter Chips -->
+        <section class="flex flex-wrap items-center gap-gutter-sm" aria-label="Event categories">
+          <button data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-md">
+            <span data-design-text-token="label-md">All Events</span>
+          </button>
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md hover:text-ink hover:border-ink-2 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Concerts</span>
+          </button>
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md hover:text-ink hover:border-ink-2 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Festivals</span>
+          </button>
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md hover:text-ink hover:border-ink-2 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Electronic</span>
+          </button>
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md hover:text-ink hover:border-ink-2 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Indie Rock</span>
+          </button>
+        </section>
+
+        <!-- 5. List: Trending Concerts -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Trending Concerts</h2>
+                <span data-design-text-token="label-md" class="px-gutter-sm py-0.5 rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md tabular-nums">18</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Delivery: Mobile QR · 2 upcoming tickets held</p>
+            </div>
+            <a href="../schedule/Schedule.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:underline">
+              <span data-design-text-token="label-lg">See all</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+            </a>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1yPV6t-8oy3bJ4OTpkcZHJuXyeYGRsoQ9OyLXmXjebtqKDxIjRFps-MzGXdy93tNlaubFl1EtBiVY56PSi8j2h_hCyEZFS34uZQ_I-M5ME7OJ5j3KrA_oMEI-vgy0dPfEEo0kpV0JiWiRvh1sQ5WPX3kuE_3AWbtqzaKySX6QLDZazwFo-7-k8_Pa6BhgCivTaBIQRFLTf-q3j0oZHHmh9Ib_a8QhSSPbqGlTD_Vqo1I4uAYcs7H54F4" alt="Rufus Du Sol" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="e23a707cc7edcaeb===../../images/rufus_du_sol_live.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Rufus Du Sol</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">United Center · Chicago, IL · Thu, Dec 17 · 8:00 PM</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$75.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrADNw5KlJZj4ZrRYD7Kk2-on_w-fqXWS6ticaCNGKV_y183SKJ7c-ZZlnrwTnCCY2TK9geCin88vOL_OmpcJrsp8nQ_j-DW_jJs5KSt0twh5Z9U9IAHYlk-3e9NqTqWbEUQDogQC_j-McZxOnESME5LGSnRqZh92KixvLkJZe4W2G0z0c1GzimMMJiBcJtCnp277m67OUquGb0JISq4znPA5U7iGiBKE9jNfKSdJ6S3WxIpWX3c7RSuqFw" alt="Khruangbin" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="cf7c43d223630855===../../images/khruangbin_stage.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Khruangbin</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">The Chicago Theatre · Chicago, IL · Fri, Jan 15 · 7:30 PM</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$62.50</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2Ya25MPUEIAoNRwr8txDsIXXnh8HUSCwqD9pYsiuYY_YPHbk7UnFvsLN4JIkl9gMeMVrGb3e53A1HdtYgSgcZuEps973AWq-ZUl_Zt0HXJQ-Owo1M9HzZgKUr83yap83bYLRwr5u1Ei5P0fs3jvTtOSDl7m_24Ertnb1hQgZFVAJWShfbQpGLTDpCXDsp9QXd5n-JpMj2Y-XvuZQ8ZwcmA-cP72buKRHk-K2kERf0hMkpfrQKZ4qkwUF1" alt="Leon Bridges" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="d5188576a23b6cfa===../../images/leon_bridges_live.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Leon Bridges</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Auditorium Theatre · Chicago, IL · Sat, Feb 20 · 8:00 PM</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$55.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCs0LHG4I4QE-0zm4jKekCVDy68xBvYYgwTHeQfyLxAkdbTFahlTuxBzcAaOihXd9apEkVO6NLjynIw5lYd50vqjeanM2TCPprasJyJWEGUPzmfMFYFJrAhGAMjE2BDNnHgVJ_hUiL5eZdDBBNrCiMQVdw6gz-dbfJJvsMGJegj4u7iqPnfeiKuu8vCHOcyX6bIWgaq9wAjUak8t3YHwcSrkdMHYlxOuD6t9xEubOpaKcfvXL65wA" alt="Bonobo" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="dd5c2765b28179d0===../../images/bonobo_dj_set.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Bonobo</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Radius Chicago · Chicago, IL · Fri, Mar 5 · 9:00 PM</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$45.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6aHl_DLbIorlEezmTaEGg145IT0yAZYbffhDCSyJeMLD2lAiBiN2hn1FQeCTuzqDyT5gdr1Fb-myOrSGPm0KwrrYAHrXL2y1T1cezJWNvwkx5z_g3-LWrM4wxg0oixK4TQLBORBFbgCgtZBJsn66uZkWvUlPSvsua6mu2Ah_QtCRK5b3z4gNZuBAwrJOLGSQoEk5f61FS3h2u06dgquK9nIqo44B5pdXqve6PoOfKls7-K9lT" alt="Caribou" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="b282a68cc4219661===../../images/caribou_live.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Caribou</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Metro · Chicago, IL · Sat, Apr 10 · 8:30 PM</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$38.00</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 6. List: Upcoming Festivals -->
+        <section class="flex flex-col gap-gutter-md pb-gutter-xl">
+          <div class="flex items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Upcoming Festivals</h2>
+                <span data-design-text-token="label-md" class="px-gutter-sm py-0.5 rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md tabular-nums">6</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Updated hourly · TicketWave Chicago Hub</p>
+            </div>
+            <a href="../schedule/Schedule.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:underline">
+              <span data-design-text-token="label-lg">See all</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+            </a>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDDDMvS7GFRocJBwnKsx-HJNi8JBfeTIRVlqCEDD6adPUfdX-LH_4P2cBPVKMnM6B7RFQAWmM3u8F51tHYLPK0YsgEtl6vac6ySSB_2l8BSCi63R23vi4oe_ubzeZi0MI33303ZVj0Wunbp86rs-SUG3DJ8Bjf3BP_0Y4H3Dr2qV8UCPTLWMNOAfXvp2_1wVGitiMqSG49Glw0DNd0S_vAUu_2vgRPAM8edY6xYGkjkt662MDgrqvgRmmg_pQ" alt="Pitchfork Music Festival 2027" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="bc85adecb93c6872===../../images/festival_pitchfork.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Pitchfork Music Festival 2027</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Union Park · Chicago, IL · Jul 16 - 18 · 3-Day Pass</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$215.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCVxEyPHHsOC8lm-xR8r0aO1Ci-KgYwloqjdwokm4AAqoEKKfzvaCLVJO7OF9lqFBVpoNyiF2iLREc_XxAtyKcmryeX_h_6aKebwDFDZRmWbMpzGAQDLYWV3bg3aR8Ow9QgcKJHDTyxui4qndRdNW7YGoRk4jgih5rZIECb5mmF-ocSkD-Du63DILIZkOsYXvMJ9DSzootmXR1SBx-z5BCZefbu8egKGiGa9nEFrJVbimYSR6fU" alt="ARC Music Festival" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="bb0667d9768ec32c===../../images/festival_arc.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">ARC Music Festival</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Union Park · Chicago, IL · Sep 4 - 6 · Labor Day Weekend</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$245.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDzNUHiJYfwm-WqiFMWm0STMPQJ6uH9cFnv7y6fqiXdngTPDvHFDdU3rsaL6PN5LZfOoxg2czzIqixkOao1g8shSUfhw1YxEgNwYXOn83k5Cla7kNIogMNOevo3cy4zuMImCLm3bwidiv7iS8ghQYXgvXlqOewwJqV-8UuE_w7sCgooOZzTrt-jCFj-yXYUn1myNQBrZVOkuktkbpDBLm2BBthF32CwqM99bbTxPYfsefh_GTEhiDKC" alt="Lollapalooza 2027" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="f80fdc36be519143===../../images/festival_lolla.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Lollapalooza 2027</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Grant Park · Chicago, IL · Aug 5 - 8 · 4-Day Pass</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$395.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPVKM63BuZeWBJEzu-rDt29P3qmlZuOkuqXRAoNpfG_dZjR3oW592l3woRzz_Zp7bC2K5a_kEb-VK0miefsVT6IZGKUYD0FYCsGJfZI7Xf16XS-2FpEQAThTh2Y7kBJpQ38_kFiCRc6-EmDP5FagdAr7cVSjob_iZlqWa59zyZXn9SHU0DXPFg0ZW87lhKNqLCyWS2nDQnZRluvqqgLDcy15KsHEoxlYCE4DLM3vgjJYjqvKA7jUsftWFyPuZA" alt="North Coast Music Festival" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="af3f5104135ebe40===../../images/festival_north_coast.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">North Coast Music Festival</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">SeatGeek Stadium · Chicago, IL · Sep 3 - 5 · 3-Day Pass</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$199.00</span>
+              </a>
+            </li>
+            <li>
+              <a href="../event-details/EventDetails.html" class="flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface border border-line hover:bg-surface-2 transition-colors duration-state-change ease-state-change">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAl0iZs0OSMPpAoQsE4csZ_4C19hIPUgFqR2yUBHFMD8p_k0l2LRES-XKpMcMkfLU_jp9Lqlg6SjwY_UbEpCHA2SiYv4_l4hrfsj_8zw7kOPBhiX_d7XmeSyHFZO-FzpRi-b5s6Qv5qqRCnlKo2sxbd9CDjM4J61T_GJYd7OOv8G0KRW6TGj1r_z17bfwnWk8Yf-eW3JzHJKD30pR3WeE-HsQtbGEHHAnCuRnBognU1gvoE0dZd8EP24w" alt="Sueños Music Festival" class="w-24 h-16 rounded object-cover shrink-0" data-stitch-original-src="66467f0372f5a6c1===../../images/festival_suenos.jpg">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Sueños Music Festival</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Grant Park · Chicago, IL · May 29 - 30 · Reggaeton &amp; Latino</span>
+                  </div>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums shrink-0">$225.00</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // Sync cart badge from storage
+      var badge = document.querySelector('a[href="../cart/Cart.html"] span[data-design-text-token="label-md"]');
+      try {
+        var savedCount = localStorage.getItem('ticketwave_cart_count');
+        if (savedCount && badge) badge.textContent = savedCount;
+      } catch (e) {}
+
+      // Filter chips
+      var chipSection = document.querySelector('section[aria-label="Event categories"]');
+      var chips = chipSection ? Array.from(chipSection.querySelectorAll('button')) : [];
+      var sections = Array.from(document.querySelectorAll('main > section'));
+      var concertsSection = sections[4];
+      var festivalsSection = sections[5];
+
+      var activeClass = 'inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-md';
+      var inactiveClass = 'inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-2 border border-line text-ink-2 font-label text-label-md hover:text-ink hover:border-ink-2 transition-colors duration-state-change ease-state-change';
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chips.forEach(function (c) {
+            c.setAttribute('aria-pressed', 'false');
+            c.className = inactiveClass;
+          });
+          chip.setAttribute('aria-pressed', 'true');
+          chip.className = activeClass;
+
+          var label = chip.textContent.trim();
+          if (concertsSection && festivalsSection) {
+            if (label === 'Festivals') {
+              concertsSection.classList.add('hidden');
+              festivalsSection.classList.remove('hidden');
+            } else if (label === 'Concerts' || label === 'Electronic' || label === 'Indie Rock') {
+              concertsSection.classList.remove('hidden');
+              festivalsSection.classList.add('hidden');
+            } else {
+              concertsSection.classList.remove('hidden');
+              festivalsSection.classList.remove('hidden');
+            }
+          }
+        });
+      });
+
+      // Live search filter
+      var searchInput = document.querySelector('header input[type="search"]');
+      var listItems = Array.from(document.querySelectorAll('main ul li'));
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          listItems.forEach(function (li) {
+            li.classList.toggle('hidden', q !== '' && li.textContent.toLowerCase().indexOf(q) === -1);
+          });
+        });
+      }
+
+      // Carousel page dots
+      var carouselGrid = sections[2] ? sections[2].querySelector('.grid') : null;
+      var dotsWrap = sections[2] ? sections[2].querySelector('[aria-label="Carousel pagination"]') : null;
+      if (carouselGrid && dotsWrap) {
+        var slides = Array.from(carouselGrid.children);
+        var dots = Array.from(dotsWrap.children);
+        function setSlide(idx) {
+          slides.forEach(function (s, i) {
+            s.classList.remove('col-span-7', 'col-span-3', 'col-span-2');
+            if (i === idx) s.classList.add('col-span-7');
+            else if (i === (idx + 1) % slides.length) s.classList.add('col-span-3');
+            else s.classList.add('col-span-2');
+          });
+          dots.forEach(function (d, i) {
+            d.className = i === idx
+              ? 'w-6 h-1.5 rounded-full bg-primary cursor-pointer'
+              : 'w-1.5 h-1.5 rounded-full bg-line cursor-pointer';
+          });
+        }
+        dots.forEach(function (dot, idx) {
+          dot.classList.add('cursor-pointer');
+          dot.addEventListener('click', function () { setSlide(idx); });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
