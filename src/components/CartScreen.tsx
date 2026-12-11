@@ -1,3 +1,4 @@
+import type { User } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
 import {
   buildUpiPaymentUri,
@@ -10,6 +11,7 @@ import {
   SellerPayoutConfig,
   toSafeHttpsUrl,
 } from '../data/events';
+import { createOrderInFirestore, formatReadableFirestoreError } from '../services/firestoreStore';
 import { MediaImage } from './MediaImage';
 import { UpiQrCode } from './UpiQrCode';
 
@@ -19,6 +21,8 @@ export type DeliveryOption = 'mobile_qr' | 'will_call' | 'courier';
 interface CartScreenProps {
   cart: CartItem[];
   events: EventItem[];
+  firebaseUser: User | null;
+  onGoogleSignIn: () => Promise<User | null>;
   payoutConfig: SellerPayoutConfig;
   confirmedOrderFromStripe: OrderRecord | null;
   verifyingStripePayment: boolean;
@@ -101,6 +105,8 @@ const DIRECT_PROVIDERS: DirectPayProvider[] = ['PhonePe / UPI', 'PayPal.me', 'Pa
 export const CartScreen: React.FC<CartScreenProps> = ({
   cart,
   events,
+  firebaseUser,
+  onGoogleSignIn,
   payoutConfig,
   confirmedOrderFromStripe,
   verifyingStripePayment,
@@ -140,6 +146,15 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   useEffect(() => {
     setDirectProvider(payoutConfig.provider);
   }, [payoutConfig.provider]);
+
+  useEffect(() => {
+    if (firebaseUser?.displayName && attendeeName === 'Aarav Mehta') {
+      setAttendeeName(firebaseUser.displayName);
+    }
+    if (firebaseUser?.email && attendeeEmail === 'aarav@ticketwave.in') {
+      setAttendeeEmail(firebaseUser.email);
+    }
+  }, [firebaseUser]);
 
   useEffect(() => {
     let active = true;
@@ -246,51 +261,32 @@ export const CartScreen: React.FC<CartScreenProps> = ({
     };
 
     try {
-      if (paymentMethod === 'box_office') {
-        const res = await fetch('/api/orders/box-office', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody),
-        });
-        const data = (await res.json()) as {
-          error?: string;
-          order?: OrderRecord;
-          tickets?: HeldTicket[];
-        };
-        if (!res.ok || !data.order || !data.tickets) {
-          setCheckoutError(data.error || 'Could not reserve box office tickets.');
-          return;
+      if (paymentMethod !== 'stripe') {
+        let activeUser = firebaseUser;
+        if (!activeUser) {
+          activeUser = await onGoogleSignIn();
+          if (!activeUser) {
+            setCheckoutError('Sign in with Google to confirm your order and save your tickets.');
+            return;
+          }
         }
-        onOrderConfirmed(data.order, data.tickets);
-        setLocalConfirmedOrder(data.order);
-        setPromoApplied(false);
-        setPromoInput('');
-        return;
-      }
 
-      if (paymentMethod === 'direct_transfer' || paymentMethod === 'demo_card') {
-        const res = await fetch('/api/orders/direct-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...requestBody,
-            paymentChannel: paymentMethod,
-            providerLabel: directProvider,
-            transactionRef: transactionRef.trim(),
-          }),
+        const result = await createOrderInFirestore(activeUser, {
+          items: requestBody.items,
+          promoCode: requestBody.promoCode,
+          deliveryOption,
+          paymentChannel: paymentMethod,
+          providerLabel: directProvider,
+          transactionRef: transactionRef.trim(),
+          attendeeName: attendeeName.trim(),
+          attendeeEmail: attendeeEmail.trim(),
         });
-        const data = (await res.json()) as {
-          error?: string;
-          order?: OrderRecord;
-          tickets?: HeldTicket[];
-        };
-        if (!res.ok || !data.order || !data.tickets) {
-          setCheckoutError(data.error || 'Could not complete order.');
-          return;
+
+        onOrderConfirmed(result.order, result.tickets);
+        setLocalConfirmedOrder(result.order);
+        if (paymentMethod === 'direct_transfer') {
+          setTransactionRef('');
         }
-        onOrderConfirmed(data.order, data.tickets);
-        setLocalConfirmedOrder(data.order);
-        setTransactionRef('');
         setPromoApplied(false);
         setPromoInput('');
         return;
@@ -319,8 +315,15 @@ export const CartScreen: React.FC<CartScreenProps> = ({
       } else {
         setStripeSessionUrl(data.url);
       }
-    } catch {
-      setCheckoutError('Network error communicating with the payment server.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('auth/unauthorized-domain')) {
+        setCheckoutError(
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains, then retry.`
+        );
+      } else {
+        setCheckoutError(formatReadableFirestoreError(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -1011,6 +1014,12 @@ export const CartScreen: React.FC<CartScreenProps> = ({
               >
                 {submitButtonLabel()}
               </button>
+            )}
+
+            {!firebaseUser && paymentMethod !== 'stripe' && (
+              <p className="font-body text-body-sm text-ink-2 text-center">
+                Google Sign-In opens on click so your PhonePe UTR and passes save permanently.
+              </p>
             )}
 
             <p className="font-body text-body-sm text-ink-2 text-center">

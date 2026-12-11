@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'automationaitech13002ece@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPayoutSettings(data) {
+      return data.keys().hasAll([
+          'provider',
+          'handleOrUrl',
+          'merchantName',
+          'instructions',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'provider',
+          'handleOrUrl',
+          'merchantName',
+          'instructions',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.provider is string
+        && data.provider.size() <= 32
+        && data.provider in ['PhonePe / UPI', 'PayPal.me', 'Payment Link']
+        && data.handleOrUrl is string
+        && data.handleOrUrl.size() >= 3
+        && data.handleOrUrl.size() <= 200
+        && data.handleOrUrl.matches('^[a-zA-Z0-9._:@/?=&%-]+$')
+        && data.merchantName is string
+        && data.merchantName.size() >= 1
+        && data.merchantName.size() <= 120
+        && data.instructions is string
+        && data.instructions.size() <= 400
+        && data.updatedByUid is string
+        && data.updatedByUid.size() >= 1
+        && data.updatedByUid.size() <= 128
+        && data.updatedByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['eventId', 'eventTitle', 'tierId', 'tierName', 'quantity', 'unitPrice'])
+        && item.keys().hasOnly(['eventId', 'eventTitle', 'tierId', 'tierName', 'quantity', 'unitPrice'])
+        && item.eventId is string
+        && item.eventId.size() >= 1
+        && item.eventId.size() <= 64
+        && item.eventTitle is string
+        && item.eventTitle.size() >= 1
+        && item.eventTitle.size() <= 160
+        && item.tierId is string
+        && item.tierId.size() >= 1
+        && item.tierId.size() <= 64
+        && item.tierName is string
+        && item.tierName.size() >= 1
+        && item.tierName.size() <= 160
+        && item.quantity is int
+        && item.quantity >= 1
+        && item.quantity <= 20
+        && item.unitPrice is number
+        && item.unitPrice >= 0
+        && item.unitPrice <= 1000000;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderNumber',
+          'buyerUid',
+          'date',
+          'total',
+          'deliveryMethod',
+          'paymentMethod',
+          'utrRef',
+          'utrKey',
+          'verificationStatus',
+          'attendeeName',
+          'attendeeEmail',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber',
+          'buyerUid',
+          'date',
+          'total',
+          'deliveryMethod',
+          'paymentMethod',
+          'utrRef',
+          'utrKey',
+          'verificationStatus',
+          'attendeeName',
+          'attendeeEmail',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.orderNumber is string
+        && data.orderNumber.size() >= 4
+        && data.orderNumber.size() <= 32
+        && data.orderNumber.matches('^[A-Z0-9-]+$')
+        && data.orderNumber == orderId
+        && data.buyerUid is string
+        && data.buyerUid.size() >= 1
+        && data.buyerUid.size() <= 128
+        && data.buyerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.date is string
+        && data.date.size() >= 3
+        && data.date.size() <= 40
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 10000000
+        && data.deliveryMethod is string
+        && data.deliveryMethod.size() >= 2
+        && data.deliveryMethod.size() <= 80
+        && data.paymentMethod is string
+        && data.paymentMethod.size() >= 2
+        && data.paymentMethod.size() <= 120
+        && data.utrRef is string
+        && data.utrRef.size() <= 64
+        && data.utrRef.matches('^(|[a-zA-Z0-9_-]{4,64})$')
+        && data.utrKey is string
+        && data.utrKey.size() <= 64
+        && data.utrKey.matches('^(|[a-z0-9_-]{4,64})$')
+        && data.verificationStatus is string
+        && data.verificationStatus.size() <= 32
+        && data.verificationStatus in ['pending_verification', 'verified', 'box_office', 'demo', 'rejected']
+        && data.attendeeName is string
+        && data.attendeeName.size() >= 1
+        && data.attendeeName.size() <= 120
+        && data.attendeeEmail is string
+        && data.attendeeEmail.size() >= 3
+        && data.attendeeEmail.size() <= 160
+        && data.attendeeEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 10
+        && isValidOrderItem(data.items[0])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUtrClaim(data) {
+      return data.keys().hasAll(['orderNumber', 'buyerUid', 'createdAt'])
+        && data.keys().hasOnly(['orderNumber', 'buyerUid', 'createdAt'])
+        && data.orderNumber is string
+        && data.orderNumber.size() >= 4
+        && data.orderNumber.size() <= 32
+        && data.orderNumber.matches('^[A-Z0-9-]+$')
+        && data.buyerUid is string
+        && data.buyerUid.size() >= 1
+        && data.buyerUid.size() <= 128
+        && data.buyerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.buyerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Public checkout payout config (read-only for checkout QR display, writable only by Admin)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'payout';
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(settingId) && settingId == 'payout' && isValidPayoutSettings(incoming());
+      allow delete: if isAdmin() && isValidId(settingId) && settingId == 'payout';
+    }
+
+    // Customer Orders & Verification Status
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (isAdmin() || existing().buyerUid == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || resource.data.buyerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().buyerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().verificationStatus in ['pending_verification', 'box_office', 'demo']
+        && (
+          (incoming().utrKey == '' && incoming().utrRef == '') ||
+          (incoming().utrKey != '' && incoming().utrRef != '' && existsAfter(/databases/$(database)/documents/utr_claims/$(incoming().utrKey)))
+        );
+
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().buyerUid == existing().buyerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().utrKey == existing().utrKey
+        && incoming().utrRef == existing().utrRef
+        && incoming().total == existing().total
+        && incoming().items == existing().items
+        && incoming().date == existing().date
+        && incoming().deliveryMethod == existing().deliveryMethod
+        && incoming().paymentMethod == existing().paymentMethod
+        && incoming().attendeeName == existing().attendeeName
+        && incoming().attendeeEmail == existing().attendeeEmail
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Atomic UTR Uniqueness Registry
+    match /utr_claims/{utrKey} {
+      allow get: if isVerifiedUser() && isValidId(utrKey) && (isAdmin() || existing().buyerUid == request.auth.uid);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(utrKey)
+        && isValidUtrClaim(incoming())
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderNumber))
+        && getAfter(/databases/$(database)/documents/orders/$(incoming().orderNumber)).data.utrKey == utrKey
+        && getAfter(/databases/$(database)/documents/orders/$(incoming().orderNumber)).data.buyerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(utrKey);
+    }
+
+    // Explicit Admin UID Registry
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,21 +1,29 @@
+import type { User } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
 import {
   formatInr,
-  OrderRecord,
   PaymentVerificationStatus,
   SellerPayoutConfig,
 } from '../data/events';
-
-export type SellerAuthMode = 'needs_setup' | 'locked' | 'env_configured';
+import { ADMIN_EMAIL } from '../firebase';
+import {
+  clearAllOrdersInFirestore,
+  deleteOrderInFirestore,
+  fetchAllOrdersForAdmin,
+  type FirestoreOrderDoc,
+  formatReadableFirestoreError,
+  updateOrderStatusInFirestore,
+} from '../services/firestoreStore';
 
 interface PaymentsScreenProps {
-  sellerToken: string | null;
-  authMode: SellerAuthMode;
+  firebaseUser: User | null;
+  authReady: boolean;
+  isAdminSignedIn: boolean;
   payoutConfig: SellerPayoutConfig;
-  onAuthenticated: (token: string, nextMode: SellerAuthMode) => void;
-  onLock: () => void;
+  onGoogleSignIn: () => Promise<User | null>;
+  onGoogleSignOut: () => Promise<void>;
   onOpenPayoutSettings: () => void;
-  onOrdersSynced?: (orders: OrderRecord[]) => void;
+  onOrdersSynced?: (orders: FirestoreOrderDoc[]) => void;
 }
 
 type StatusFilter = 'all' | 'pending_verification' | 'verified' | 'box_office' | 'rejected';
@@ -50,20 +58,19 @@ function statusLabelAndTone(status?: PaymentVerificationStatus): {
 }
 
 export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
-  sellerToken,
-  authMode,
+  firebaseUser,
+  authReady,
+  isAdminSignedIn,
   payoutConfig,
-  onAuthenticated,
-  onLock,
+  onGoogleSignIn,
+  onGoogleSignOut,
   onOpenPayoutSettings,
   onOrdersSynced,
 }) => {
-  const [passcode, setPasscode] = useState('');
-  const [confirmPasscode, setConfirmPasscode] = useState('');
   const [authError, setAuthError] = useState('');
-  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
 
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [orders, setOrders] = useState<FirestoreOrderDoc[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
@@ -73,81 +80,45 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [clearingAll, setClearingAll] = useState(false);
 
-  const fetchPayments = async (token: string) => {
+  const fetchPayments = async () => {
+    if (!authReady || !isAdminSignedIn) return;
     setLoading(true);
     setLoadError('');
     try {
-      const res = await fetch('/api/seller/payments', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = (await res.json()) as { orders?: OrderRecord[]; error?: string };
-      if (res.status === 401) {
-        onLock();
-        setAuthError(data.error || 'Session expired. Please enter your seller passcode.');
-        return;
-      }
-      if (!res.ok || !Array.isArray(data.orders)) {
-        setLoadError(data.error || 'Could not load server payment history.');
-        return;
-      }
-      setOrders(data.orders);
-      onOrdersSynced?.(data.orders);
-    } catch {
-      setLoadError('Network error loading payment history.');
+      const list = await fetchAllOrdersForAdmin();
+      setOrders(list);
+      onOrdersSynced?.(list);
+    } catch (err) {
+      setLoadError(formatReadableFirestoreError(err));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (sellerToken) {
-      fetchPayments(sellerToken);
+    if (authReady && isAdminSignedIn) {
+      void fetchPayments();
+    } else {
+      setOrders([]);
     }
-  }, [sellerToken]);
+  }, [authReady, isAdminSignedIn]);
 
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignInClick = async () => {
     setAuthError('');
-
-    if (authMode === 'needs_setup') {
-      if (passcode.trim().length < 6) {
-        setAuthError('Passcode must be at least 6 characters.');
-        return;
-      }
-      if (passcode !== confirmPasscode) {
-        setAuthError('Passcodes do not match.');
-        return;
-      }
-    } else if (!passcode.trim()) {
-      setAuthError('Enter your seller passcode to view customer payments.');
-      return;
-    }
-
-    setAuthSubmitting(true);
+    setAuthBusy(true);
     try {
-      const endpoint =
-        authMode === 'needs_setup' ? '/api/seller/claim-passcode' : '/api/seller/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: passcode.trim() }),
-      });
-      const data = (await res.json()) as {
-        token?: string;
-        authMode?: SellerAuthMode;
-        error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setAuthError(data.error || 'Could not unlock seller payments.');
-        return;
+      await onGoogleSignIn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In did not complete.';
+      if (msg.includes('auth/unauthorized-domain')) {
+        setAuthError(
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains, then retry.`
+        );
+      } else {
+        setAuthError(msg);
       }
-      setPasscode('');
-      setConfirmPasscode('');
-      onAuthenticated(data.token, data.authMode ?? 'locked');
-    } catch {
-      setAuthError('Network error connecting to server.');
     } finally {
-      setAuthSubmitting(false);
+      setAuthBusy(false);
     }
   };
 
@@ -155,33 +126,20 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
     orderNumber: string,
     nextStatus: 'pending_verification' | 'verified' | 'rejected'
   ) => {
-    if (!sellerToken) return;
+    if (!isAdminSignedIn) return;
     setUpdatingOrder(orderNumber);
     setLoadError('');
     try {
-      const res = await fetch(`/api/seller/payments/${encodeURIComponent(orderNumber)}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${sellerToken}`,
-        },
-        body: JSON.stringify({ status: nextStatus }),
+      await updateOrderStatusInFirestore(orderNumber, nextStatus);
+      setOrders((prev) => {
+        const next = prev.map((o) =>
+          o.orderNumber === orderNumber ? { ...o, verificationStatus: nextStatus } : o
+        );
+        onOrdersSynced?.(next);
+        return next;
       });
-      const data = (await res.json()) as { order?: OrderRecord; error?: string };
-      if (res.status === 401) {
-        onLock();
-        setAuthError(data.error || 'Session expired. Please unlock again.');
-        return;
-      }
-      if (!res.ok || !data.order) {
-        setLoadError(data.error || 'Could not update payment status.');
-        return;
-      }
-      setOrders((prev) =>
-        prev.map((o) => (o.orderNumber === orderNumber ? data.order! : o))
-      );
-    } catch {
-      setLoadError('Network error updating verification status.');
+    } catch (err) {
+      setLoadError(formatReadableFirestoreError(err));
     } finally {
       setUpdatingOrder(null);
     }
@@ -195,135 +153,97 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
     setTimeout(() => setCopiedUtr(null), 1600);
   };
 
-  const handleDeleteOrder = async (orderNumber: string) => {
-    if (!sellerToken) return;
-    setUpdatingOrder(orderNumber);
+  const handleDeleteOrder = async (order: FirestoreOrderDoc) => {
+    if (!isAdminSignedIn) return;
+    setUpdatingOrder(order.orderNumber);
     setLoadError('');
     try {
-      const res = await fetch(`/api/seller/payments/${encodeURIComponent(orderNumber)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${sellerToken}` },
+      await deleteOrderInFirestore(order);
+      setOrders((prev) => {
+        const next = prev.filter((o) => o.orderNumber !== order.orderNumber);
+        onOrdersSynced?.(next);
+        return next;
       });
-      const data = (await res.json()) as { orders?: OrderRecord[]; error?: string };
-      if (res.status === 401) {
-        onLock();
-        setAuthError(data.error || 'Session expired. Please unlock again.');
-        return;
-      }
-      if (!res.ok || !Array.isArray(data.orders)) {
-        setLoadError(data.error || 'Could not remove order.');
-        return;
-      }
-      setOrders(data.orders);
-      onOrdersSynced?.(data.orders);
-    } catch {
-      setLoadError('Network error deleting order.');
+    } catch (err) {
+      setLoadError(formatReadableFirestoreError(err));
     } finally {
       setUpdatingOrder(null);
     }
   };
 
   const handleClearAll = async () => {
-    if (!sellerToken) return;
+    if (!isAdminSignedIn || orders.length === 0) return;
     setClearingAll(true);
     setLoadError('');
     try {
-      const res = await fetch('/api/seller/payments', {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${sellerToken}` },
-      });
-      const data = (await res.json()) as { orders?: OrderRecord[]; error?: string };
-      if (res.status === 401) {
-        onLock();
-        setAuthError(data.error || 'Session expired. Please unlock again.');
-        return;
-      }
-      if (!res.ok) {
-        setLoadError(data.error || 'Could not clear payment ledger.');
-        return;
-      }
+      await clearAllOrdersInFirestore(orders);
       setOrders([]);
       onOrdersSynced?.([]);
       setConfirmClearAll(false);
-    } catch {
-      setLoadError('Network error clearing payment ledger.');
+    } catch (err) {
+      setLoadError(formatReadableFirestoreError(err));
     } finally {
       setClearingAll(false);
     }
   };
 
-  if (!sellerToken) {
-    const isSetup = authMode === 'needs_setup';
+  if (!authReady) {
+    return (
+      <div className="p-4 sm:p-8 max-w-2xl w-full mx-auto">
+        <section className="rounded-lg bg-surface border border-line p-6 font-body text-body-md text-ink-2">
+          Connecting to Firebase...
+        </section>
+      </div>
+    );
+  }
+
+  if (!isAdminSignedIn) {
+    const signedInAsNonAdmin = Boolean(firebaseUser);
     return (
       <div className="p-4 sm:p-8 max-w-2xl w-full mx-auto flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <h1 className="font-display text-display-md text-ink">
-            {isSetup ? 'Set Seller Passcode' : 'Seller Payment History'}
-          </h1>
+          <h1 className="font-display text-display-md text-ink">Seller Payment History</h1>
           <p className="font-body text-body-md text-ink-2">
-            {isSetup
-              ? 'Protect your customer order ledger, PhonePe UTR records, and payout UPI ID with a seller passcode before customers pay.'
-              : 'Enter your seller passcode to view incoming PhonePe UTR payments across all customer devices and verify transfers.'}
+            Sign in with the verified store owner Google account ({ADMIN_EMAIL}) to view incoming PhonePe UTR payments across all customer devices and verify transfers.
           </p>
         </header>
 
-        <section className="rounded-lg bg-surface border border-line p-6 flex flex-col gap-5">
-          <form onSubmit={handleAuthSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="seller-passcode" className="font-label text-label-md text-ink-2">
-                {isSetup ? 'Choose Seller Passcode (min 6 characters)' : 'Seller Passcode'}
-              </label>
-              <input
-                id="seller-passcode"
-                type="password"
-                autoComplete={isSetup ? 'new-password' : 'current-password'}
-                value={passcode}
-                onChange={(e) => setPasscode(e.target.value)}
-                placeholder="Enter passcode"
-                className="w-full rounded bg-surface-2 border border-line px-3.5 py-2.5 font-body text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-              />
-            </div>
+        <section className="rounded-lg bg-surface border border-line p-6 flex flex-col gap-4">
+          {signedInAsNonAdmin && (
+            <p className="font-body text-body-sm text-secondary">
+              Currently signed in as <strong className="text-ink">{firebaseUser?.email}</strong>. Only the store owner account can unlock the full seller ledger.
+            </p>
+          )}
 
-            {isSetup && (
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="seller-passcode-confirm"
-                  className="font-label text-label-md text-ink-2"
-                >
-                  Confirm Seller Passcode
-                </label>
-                <input
-                  id="seller-passcode-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPasscode}
-                  onChange={(e) => setConfirmPasscode(e.target.value)}
-                  placeholder="Re-enter passcode"
-                  className="w-full rounded bg-surface-2 border border-line px-3.5 py-2.5 font-body text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-                />
-              </div>
-            )}
+          {authError && (
+            <p role="alert" className="font-body text-body-sm text-danger">
+              {authError}
+            </p>
+          )}
 
-            {authError && (
-              <p role="alert" className="font-body text-body-sm text-danger">
-                {authError}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={handleSignInClick}
+              className="px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
+            >
+              {authBusy
+                ? 'Opening Google Sign-In...'
+                : signedInAsNonAdmin
+                ? 'Switch to Store Owner Google Account'
+                : 'Sign in with Google (Store Owner)'}
+            </button>
+            {signedInAsNonAdmin && (
               <button
-                type="submit"
-                disabled={authSubmitting}
-                className="px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
+                type="button"
+                onClick={() => void onGoogleSignOut()}
+                className="px-4 py-2.5 rounded bg-surface-2 border border-line text-ink-2 hover:text-ink font-label text-label-md transition-colors whitespace-nowrap"
               >
-                {authSubmitting
-                  ? 'Verifying...'
-                  : isSetup
-                  ? 'Create Passcode & Open Payments'
-                  : 'Unlock Payments'}
+                Sign Out
               </button>
-            </div>
-          </form>
+            )}
+          </div>
         </section>
       </div>
     );
@@ -366,7 +286,7 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
         <div>
           <h1 className="font-display text-display-md text-ink">Payments &amp; Orders</h1>
           <p className="font-body text-body-md text-ink-2">
-            Server-recorded India orders across all buyer devices. Match each 12-digit PhonePe UTR against your PhonePe History, then mark Verified.
+            Cloud-persisted India orders stored in Firebase Firestore. Match each 12-digit PhonePe UTR against your PhonePe History, then mark Verified.
           </p>
         </div>
 
@@ -402,7 +322,7 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
           )}
           <button
             type="button"
-            onClick={() => fetchPayments(sellerToken)}
+            onClick={() => void fetchPayments()}
             disabled={loading}
             className="px-3.5 py-2 rounded bg-surface border border-line text-ink font-label text-label-md hover:bg-surface-2 transition-colors whitespace-nowrap"
           >
@@ -410,10 +330,10 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
           </button>
           <button
             type="button"
-            onClick={onLock}
+            onClick={() => void onGoogleSignOut()}
             className="px-3.5 py-2 rounded bg-surface border border-line text-ink-2 font-label text-label-md hover:text-ink hover:bg-surface-2 transition-colors whitespace-nowrap"
           >
-            Lock
+            Sign Out
           </button>
         </div>
       </header>
@@ -497,7 +417,7 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
       <section className="rounded-lg bg-surface border border-line overflow-hidden">
         {loading && orders.length === 0 ? (
           <div className="p-8 text-center font-body text-body-md text-ink-2">
-            Loading payment records...
+            Loading payment records from Firestore...
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="p-10 text-center flex flex-col items-center gap-2">
@@ -507,7 +427,7 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
             <p className="font-title text-title-md text-ink">No matching payments found</p>
             <p className="font-body text-body-sm text-ink-2">
               {orders.length === 0
-                ? 'Customer orders placed via PhonePe / UPI, Stripe, or Box Office will appear here automatically.'
+                ? 'Customer orders placed via PhonePe / UPI, Demo, or Box Office will persist here permanently.'
                 : 'Try clearing the search query or switching the status filter.'}
             </p>
           </div>
@@ -645,7 +565,7 @@ export const PaymentsScreen: React.FC<PaymentsScreenProps> = ({
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => handleDeleteOrder(order.orderNumber)}
+                            onClick={() => handleDeleteOrder(order)}
                             aria-label={`Delete order ${order.orderNumber}`}
                             className="px-2.5 py-1.5 rounded bg-surface-2 border border-line text-ink-2 hover:text-danger font-label text-label-sm transition-colors disabled:opacity-50"
                           >

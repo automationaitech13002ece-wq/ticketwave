@@ -8,6 +8,7 @@ interface SidebarNavProps {
   activeTab: NavTab;
   cartCount: number;
   userCity: string;
+  userName?: string;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onNavigate: (tab: NavTab) => void;
@@ -17,10 +18,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   activeTab,
   cartCount,
   userCity,
+  userName,
   mobileOpen,
   onCloseMobile,
   onNavigate,
 }) => {
+  const displayName = userName?.trim() || 'Aarav';
   const navItems: { id: NavTab; label: string; icon: string }[] = [
     { id: 'discover', label: 'Discover', icon: 'explore' },
     { id: 'schedule', label: 'Schedule', icon: 'calendar_month' },
@@ -118,12 +121,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       >
         <MediaImage
           src={JORDAN_AVATAR}
-          alt="Aarav"
+          alt={displayName}
           fallbackIcon="person"
           className="w-9 h-9 rounded-full object-cover border border-line shrink-0"
         />
         <div className="flex flex-col min-w-0">
-          <span className="font-label text-label-lg text-ink truncate">Aarav</span>
+          <span className="font-label text-label-lg text-ink truncate">{displayName}</span>
           <span className="font-body text-body-sm text-ink-2 truncate">{userCity}</span>
         </div>
       </button>

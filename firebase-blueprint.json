@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "PayoutSettings": {
+      "title": "PayoutSettings",
+      "description": "Public checkout PhonePe / UPI payout configuration managed exclusively by the verified admin.",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["PhonePe / UPI", "PayPal.me", "Payment Link"],
+          "maxLength": 32,
+          "description": "Selected direct payment method shown at checkout."
+        },
+        "handleOrUrl": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "pattern": "^[a-zA-Z0-9._:@/?=&%-]+$",
+          "description": "Seller UPI ID (e.g. name@ybl) or safe HTTPS payment link."
+        },
+        "merchantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display merchant name encoded in UPI QR payees."
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Customer instructions displayed during UPI QR checkout."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified admin who updated settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["provider", "handleOrUrl", "merchantName", "instructions", "updatedByUid", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Persisted customer ticket order and payment verification state.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Unique human-readable order number matching document ID."
+        },
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the buyer."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Formatted order date label."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total order amount in INR."
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Selected ticket delivery option."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Payment channel label and optional reference."
+        },
+        "utrRef": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-zA-Z0-9_-]{4,64})$",
+          "description": "Submitted UTR or transaction reference."
+        },
+        "utrKey": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-z0-9_-]{4,64})$",
+          "description": "Normalized lowercase UTR claim document key."
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["pending_verification", "verified", "box_office", "demo", "rejected"],
+          "maxLength": 32,
+          "description": "Seller verification status for the order."
+        },
+        "attendeeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Attendee full name."
+        },
+        "attendeeEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Attendee delivery email address."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array (1 to 10 items) of purchased ticket line items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status change."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "buyerUid",
+        "date",
+        "total",
+        "deliveryMethod",
+        "paymentMethod",
+        "utrRef",
+        "utrKey",
+        "verificationStatus",
+        "attendeeName",
+        "attendeeEmail",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UtrClaim": {
+      "title": "UtrClaim",
+      "description": "Atomic unique UTR claim record preventing reuse of any UTR across orders.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Order number tied atomically to this UTR."
+        },
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the buyer who claimed this UTR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when UTR was claimed."
+        }
+      },
+      "required": ["orderNumber", "buyerUid", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit admin UID registry for role verification.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified admin email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin role was registered."
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PayoutSettings" },
+      "description": "Stores the seller payout configuration at /settings/payout."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Stores customer ticket orders scoped by buyerUid and readable/manageable by admin."
+    },
+    "/utr_claims/{utrKey}": {
+      "schema": { "$ref": "#/entities/UtrClaim" },
+      "description": "Unique UTR lock documents linked atomically with order creation."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role documents checked by security rules."
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import type { User } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
 import {
   DirectPayProvider,
@@ -9,18 +10,24 @@ import {
   SAVED_ARTISTS,
   SellerPayoutConfig,
 } from '../data/events';
+import { ADMIN_EMAIL } from '../firebase';
+import {
+  formatReadableFirestoreError,
+  resetPayoutSettingsInFirestore,
+  savePayoutSettingsToFirestore,
+} from '../services/firestoreStore';
 import { MediaImage } from './MediaImage';
-import type { SellerAuthMode } from './PaymentsScreen';
 
 interface ProfileScreenProps {
   userCity: string;
   onUpdateCity: (city: string) => void;
+  firebaseUser: User | null;
+  isAdminSignedIn: boolean;
+  onGoogleSignIn: () => Promise<User | null>;
+  onGoogleSignOut: () => Promise<void>;
   payoutConfig: SellerPayoutConfig;
-  sellerToken: string | null;
-  authMode: SellerAuthMode;
   onUpdatePayoutConfig: (config: SellerPayoutConfig) => void;
   onOpenPayments: () => void;
-  onSellerLock: () => void;
   heldTickets: HeldTicket[];
   savedArtistIds: string[];
   orders: OrderRecord[];
@@ -53,12 +60,13 @@ function renderOrderStatusText(status?: PaymentVerificationStatus): string {
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   userCity,
   onUpdateCity,
+  firebaseUser,
+  isAdminSignedIn,
+  onGoogleSignIn,
+  onGoogleSignOut,
   payoutConfig,
-  sellerToken,
-  authMode,
   onUpdatePayoutConfig,
   onOpenPayments,
-  onSellerLock,
   heldTickets,
   savedArtistIds,
   orders,
@@ -78,6 +86,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [payoutSaved, setPayoutSaved] = useState(false);
   const [payoutSaving, setPayoutSaving] = useState(false);
   const [payoutError, setPayoutError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
     setProvider(payoutConfig.provider);
@@ -86,49 +95,49 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setInstructions(payoutConfig.instructions);
   }, [payoutConfig]);
 
+  const handleSignInClick = async () => {
+    setPayoutError('');
+    setAuthBusy(true);
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In did not complete.';
+      if (msg.includes('auth/unauthorized-domain')) {
+        setPayoutError(
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains, then retry.`
+        );
+      } else {
+        setPayoutError(msg);
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleSavePayout = async (e: React.FormEvent) => {
     e.preventDefault();
     setPayoutError('');
 
-    if (!sellerToken) {
+    if (!firebaseUser || !isAdminSignedIn) {
       setPayoutError(
-        authMode === 'needs_setup'
-          ? 'Set your Seller Passcode in Payments first so only you can change the public PhonePe UPI ID.'
-          : 'Unlock your Seller Passcode in Payments to update the public PhonePe UPI ID for all buyers.'
+        `Sign in with your store owner Google account (${ADMIN_EMAIL}) to save your PhonePe UPI ID permanently.`
       );
       return;
     }
 
     setPayoutSaving(true);
     try {
-      const res = await fetch('/api/seller-config', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${sellerToken}`,
-        },
-        body: JSON.stringify({
-          provider,
-          handleOrUrl: handleOrUrl.trim(),
-          merchantName: merchantName.trim() || 'TicketWave India',
-          instructions: instructions.trim(),
-        }),
+      const saved = await savePayoutSettingsToFirestore(firebaseUser, {
+        provider,
+        handleOrUrl: handleOrUrl.trim(),
+        merchantName: merchantName.trim() || 'TicketWave India',
+        instructions: instructions.trim(),
       });
-      const data = (await res.json()) as { config?: SellerPayoutConfig; error?: string };
-      if (res.status === 401) {
-        onSellerLock();
-        setPayoutError(data.error || 'Seller session expired. Unlock in Payments and retry.');
-        return;
-      }
-      if (!res.ok || !data.config) {
-        setPayoutError(data.error || 'Could not save PhonePe UPI settings.');
-        return;
-      }
-      onUpdatePayoutConfig(data.config);
+      onUpdatePayoutConfig(saved);
       setPayoutSaved(true);
       setTimeout(() => setPayoutSaved(false), 2400);
-    } catch {
-      setPayoutError('Network error saving PhonePe UPI settings.');
+    } catch (err) {
+      setPayoutError(formatReadableFirestoreError(err));
     } finally {
       setPayoutSaving(false);
     }
@@ -136,35 +145,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const handleResetPayout = async () => {
     setPayoutError('');
-    if (!sellerToken) {
-      setPayoutError('Unlock your seller passcode in Payments to reset the public UPI ID to default.');
+    if (!firebaseUser || !isAdminSignedIn) {
+      setPayoutError(
+        `Sign in with your store owner Google account (${ADMIN_EMAIL}) to reset the public UPI ID.`
+      );
       return;
     }
     setPayoutSaving(true);
     try {
-      const res = await fetch('/api/seller/reset-config', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${sellerToken}` },
-      });
-      const data = (await res.json()) as { config?: SellerPayoutConfig; error?: string };
-      if (res.status === 401) {
-        onSellerLock();
-        setPayoutError(data.error || 'Seller session expired. Unlock in Payments and retry.');
-        return;
-      }
-      if (!res.ok || !data.config) {
-        setPayoutError(data.error || 'Could not reset UPI settings.');
-        return;
-      }
-      onUpdatePayoutConfig(data.config);
+      const reset = await resetPayoutSettingsInFirestore(firebaseUser);
+      onUpdatePayoutConfig(reset);
       setPayoutSaved(true);
       setTimeout(() => setPayoutSaved(false), 2400);
-    } catch {
-      setPayoutError('Network error resetting UPI settings.');
+    } catch (err) {
+      setPayoutError(formatReadableFirestoreError(err));
     } finally {
       setPayoutSaving(false);
     }
   };
+
+  const displayName = firebaseUser?.displayName || 'Aarav';
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto flex flex-col gap-8">
@@ -173,14 +173,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <div className="flex items-center gap-4">
           <MediaImage
             src={JORDAN_AVATAR}
-            alt="Aarav"
+            alt={displayName}
             fallbackIcon="person"
             className="w-16 h-16 rounded-full object-cover border border-line shrink-0"
           />
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-headline-lg text-ink">Aarav</h1>
+            <h1 className="font-display text-headline-lg text-ink">{displayName}</h1>
             <p className="font-body text-body-md text-ink-2">
-              {userCity} · Verified India Mobile QR Member
+              {firebaseUser?.email ? `${firebaseUser.email} · ${userCity}` : `${userCity} · Verified India Mobile QR Member`}
             </p>
           </div>
         </div>
@@ -202,13 +202,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <span className="block font-label text-label-sm text-ink-2 uppercase">Orders</span>
             <span className="font-headline text-headline-md text-ink tabular-nums">{orders.length}</span>
           </div>
-          <button
-            type="button"
-            onClick={onViewSchedule}
-            className="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap"
-          >
-            Open Passes
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onViewSchedule}
+              className="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              Open Passes
+            </button>
+            {firebaseUser ? (
+              <button
+                type="button"
+                onClick={() => void onGoogleSignOut()}
+                className="px-3.5 py-2 rounded bg-surface-2 border border-line text-ink-2 hover:text-ink font-label text-label-md transition-colors whitespace-nowrap"
+              >
+                Sign Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleSignInClick}
+                className="px-3.5 py-2 rounded bg-surface-2 border border-line text-ink hover:border-ink-2 font-label text-label-md transition-colors whitespace-nowrap"
+              >
+                {authBusy ? 'Signing in...' : 'Sign In'}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -217,15 +237,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-4">
           <div>
             <h2 className="font-headline text-headline-md text-ink">
-              PhonePe / UPI Payout Settings (INR · No API Key)
+              PhonePe / UPI Payout Settings (Saved in Cloud)
             </h2>
             <p className="font-body text-body-sm text-ink-2">
-              Enter your PhonePe UPI ID (such as yourname@ybl) so checkout generates a scannable QR code directly to your bank account.
+              Enter your PhonePe UPI ID (such as yourname@ybl) so checkout generates a scannable QR code directly to your bank account and persists across server restarts.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {payoutSaved && (
-              <span className="font-label text-label-md text-success">Saved for all buyers</span>
+              <span className="font-label text-label-md text-success">Saved to Firestore</span>
             )}
             <button
               type="button"
@@ -308,19 +328,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         </form>
 
-        {!sellerToken && (
+        {!isAdminSignedIn && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
             <p className="font-body text-body-sm text-ink-2">
-              {authMode === 'needs_setup'
-                ? 'Set a seller passcode in Payments to publish your PhonePe UPI ID to all customers.'
-                : 'Unlock your seller passcode in Payments before changing the public PhonePe UPI ID.'}
+              Sign in with the store owner Google account ({ADMIN_EMAIL}) to publish your PhonePe UPI ID to Firebase.
             </p>
             <button
               type="button"
-              onClick={onOpenPayments}
+              disabled={authBusy}
+              onClick={handleSignInClick}
               className="px-3.5 py-1.5 rounded bg-surface-2 border border-line text-primary font-label text-label-sm hover:bg-surface transition-colors self-start sm:self-auto whitespace-nowrap"
             >
-              {authMode === 'needs_setup' ? 'Set Passcode in Payments' : 'Unlock in Payments'}
+              {authBusy ? 'Signing in...' : 'Sign in with Google'}
             </button>
           </div>
         )}
@@ -390,7 +409,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md text-ink">Order History</h2>
             <div className="flex items-center gap-3">
-              {orders.length > 0 && (
+              {!firebaseUser && orders.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearLocalOrders}
@@ -410,7 +429,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
           {orders.length === 0 ? (
             <div className="rounded-lg bg-surface border border-line p-6 font-body text-body-sm text-ink-2">
-              No local orders in this browser. Completed checkouts will appear here.
+              {firebaseUser
+                ? 'No cloud orders yet for this account. Completed checkouts will appear here.'
+                : 'Sign in with Google or complete a checkout to see your persisted orders here.'}
             </div>
           ) : (
             <ul className="flex flex-col gap-3">

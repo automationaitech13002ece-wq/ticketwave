@@ -1,9 +1,10 @@
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import React, { useEffect, useRef, useState } from 'react';
 import { CartScreen } from './components/CartScreen';
 import { DiscoverScreen } from './components/DiscoverScreen';
 import { EventDetailsScreen } from './components/EventDetailsScreen';
 import { GuaranteeModal } from './components/GuaranteeModal';
-import { PaymentsScreen, type SellerAuthMode } from './components/PaymentsScreen';
+import { PaymentsScreen } from './components/PaymentsScreen';
 import { ProfileScreen } from './components/ProfileScreen';
 import { ScheduleScreen } from './components/ScheduleScreen';
 import { NavTab, SidebarNav } from './components/SidebarNav';
@@ -19,10 +20,15 @@ import {
   INITIAL_PAYOUT_CONFIG,
   NotificationItem,
   OrderRecord,
-  PaymentVerificationStatus,
   SAVED_ARTISTS,
   SellerPayoutConfig,
 } from './data/events';
+import { auth, googleProvider, isVerifiedAdminUser } from './firebase';
+import {
+  buildTicketsFromOrders,
+  fetchOrdersForBuyer,
+  loadPayoutSettingsFromFirestore,
+} from './services/firestoreStore';
 
 const STORAGE_CART_ITEMS = 'ticketwave_cart_items_inr_v2';
 const STORAGE_CART_COUNT = 'ticketwave_cart_count';
@@ -49,6 +55,10 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const isAdminSignedIn = isVerifiedAdminUser(firebaseUser);
+
   const [cart, setCart] = useState<CartItem[]>(() => readJson(STORAGE_CART_ITEMS, INITIAL_CART));
   const [heldTickets, setHeldTickets] = useState<HeldTicket[]>(() =>
     readJson(STORAGE_HELD_TICKETS, INITIAL_HELD_TICKETS)
@@ -65,8 +75,6 @@ export default function App() {
   const [payoutConfig, setPayoutConfig] = useState<SellerPayoutConfig>(() =>
     readJson(STORAGE_PAYOUT_CONFIG, INITIAL_PAYOUT_CONFIG)
   );
-  const [sellerToken, setSellerToken] = useState<string | null>(null);
-  const [sellerAuthMode, setSellerAuthMode] = useState<SellerAuthMode>('needs_setup');
   const [userCity, setUserCity] = useState('Mumbai, MH');
 
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
@@ -84,6 +92,50 @@ export default function App() {
   const unreadNotifs = notifications.filter((n) => n.unread).length;
 
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadPayoutSettingsFromFirestore()
+      .then((cloudConfig) => {
+        if (!active || !cloudConfig) return;
+        setPayoutConfig(cloudConfig);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (!firebaseUser) {
+      setOrders(readJson(STORAGE_ORDERS, INITIAL_ORDERS));
+      setHeldTickets(readJson(STORAGE_HELD_TICKETS, INITIAL_HELD_TICKETS));
+      return;
+    }
+
+    let active = true;
+    fetchOrdersForBuyer(firebaseUser.uid)
+      .then((cloudOrders) => {
+        if (!active) return;
+        setOrders(cloudOrders);
+        setHeldTickets(
+          cloudOrders.length > 0 ? buildTicketsFromOrders(cloudOrders) : INITIAL_HELD_TICKETS
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [authReady, firebaseUser?.uid, activeTab]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_CART_ITEMS, JSON.stringify(cart));
       localStorage.setItem(STORAGE_CART_COUNT, String(cartCount));
@@ -93,20 +145,22 @@ export default function App() {
   }, [cart, cartCount]);
 
   useEffect(() => {
+    if (firebaseUser) return;
     try {
       localStorage.setItem(STORAGE_HELD_TICKETS, JSON.stringify(heldTickets));
     } catch {
       // Ignore
     }
-  }, [heldTickets]);
+  }, [heldTickets, firebaseUser]);
 
   useEffect(() => {
+    if (firebaseUser) return;
     try {
       localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
     } catch {
       // Ignore
     }
-  }, [orders]);
+  }, [orders, firebaseUser]);
 
   useEffect(() => {
     try {
@@ -123,48 +177,6 @@ export default function App() {
       // Ignore
     }
   }, [payoutConfig]);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/seller-config')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { config?: SellerPayoutConfig; authMode?: SellerAuthMode } | null) => {
-        if (!active || !data) return;
-        if (data.config) {
-          setPayoutConfig(data.config);
-        }
-        if (data.authMode) {
-          setSellerAuthMode(data.authMode);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (orders.length === 0) return;
-    const nums = orders.map((o) => o.orderNumber).slice(0, 50).join(',');
-    let active = true;
-    fetch(`/api/orders/status?orderNumbers=${encodeURIComponent(nums)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { statuses?: Record<string, PaymentVerificationStatus> } | null) => {
-        if (!active || !data?.statuses) return;
-        const statusMap = data.statuses;
-        setOrders((prev) =>
-          prev.map((o) =>
-            statusMap[o.orderNumber] && statusMap[o.orderNumber] !== o.verificationStatus
-              ? { ...o, verificationStatus: statusMap[o.orderNumber] }
-              : o
-          )
-        );
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [activeTab]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -218,6 +230,15 @@ export default function App() {
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  const handleGoogleSignIn = async (): Promise<User | null> => {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return cred.user;
+  };
+
+  const handleGoogleSignOut = async (): Promise<void> => {
+    await signOut(auth);
+  };
 
   const navigateToTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -294,6 +315,7 @@ export default function App() {
         activeTab={activeTab}
         cartCount={cartCount}
         userCity={userCity}
+        userName={firebaseUser?.displayName ?? undefined}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onNavigate={navigateToTab}
@@ -447,20 +469,20 @@ export default function App() {
             />
           ) : activeTab === 'payments' ? (
             <PaymentsScreen
-              sellerToken={sellerToken}
-              authMode={sellerAuthMode}
+              firebaseUser={firebaseUser}
+              authReady={authReady}
+              isAdminSignedIn={isAdminSignedIn}
               payoutConfig={payoutConfig}
-              onAuthenticated={(token, nextMode) => {
-                setSellerToken(token);
-                setSellerAuthMode(nextMode);
-              }}
-              onLock={() => setSellerToken(null)}
+              onGoogleSignIn={handleGoogleSignIn}
+              onGoogleSignOut={handleGoogleSignOut}
               onOpenPayoutSettings={() => navigateToTab('profile')}
             />
           ) : activeTab === 'cart' ? (
             <CartScreen
               cart={cart}
               events={EVENTS}
+              firebaseUser={firebaseUser}
+              onGoogleSignIn={handleGoogleSignIn}
               payoutConfig={payoutConfig}
               confirmedOrderFromStripe={confirmedStripeOrder}
               verifyingStripePayment={verifyingStripePayment}
@@ -479,12 +501,13 @@ export default function App() {
             <ProfileScreen
               userCity={userCity}
               onUpdateCity={setUserCity}
+              firebaseUser={firebaseUser}
+              isAdminSignedIn={isAdminSignedIn}
+              onGoogleSignIn={handleGoogleSignIn}
+              onGoogleSignOut={handleGoogleSignOut}
               payoutConfig={payoutConfig}
-              sellerToken={sellerToken}
-              authMode={sellerAuthMode}
               onUpdatePayoutConfig={setPayoutConfig}
               onOpenPayments={() => navigateToTab('payments')}
-              onSellerLock={() => setSellerToken(null)}
               heldTickets={heldTickets}
               savedArtistIds={savedArtistIds}
               orders={orders}
